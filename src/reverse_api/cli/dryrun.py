@@ -27,6 +27,7 @@ def build_dry_run_payload(
     output_dir: str | None,
     headless: bool,
     max_cost: float | None = None,
+    provider: str | None = None,
 ) -> dict:
     """Validate config / env / deps without launching a browser.
 
@@ -44,7 +45,7 @@ def build_dry_run_payload(
     from ..engines.agent import PROVIDERS
 
     checks: list[dict] = []
-    saved_provider = context.config_manager.get("agent_provider", "chrome-mcp")
+    saved_provider = provider or context.config_manager.get("agent_provider", "chrome-mcp")
     agent_provider = saved_provider if saved_provider in PROVIDERS else "auto"  # so that the other checks have one
     global_agent_browser = shutil.which("agent-browser")
 
@@ -131,7 +132,9 @@ def build_dry_run_payload(
             checks.append({
                 "name": "npx",
                 "status": "ok",
-                "message": "not on PATH (optional while global `agent-browser` is installed)",
+                "message": "not on PATH (not required for camofox)"
+                if agent_provider == "camofox"
+                else "not on PATH (optional while global `agent-browser` is installed)",
             })
     else:
         checks.append({"name": "npx", "status": "ok", "message": npx})
@@ -162,6 +165,17 @@ def build_dry_run_payload(
             "name": "agent-browser:cli",
             "status": "error" if not ab_setup.ok else "ok",
             "message": " | ".join(parts) if parts else "configured",
+        })
+
+    # 7b. camofox anti-detection Firefox MCP: read-only validation.
+    if agent_provider == "camofox":
+        from ..browser.camofox import check_camofox_runtime
+
+        cf_check = check_camofox_runtime(context.config_manager.get)
+        checks.append({
+            "name": "camofox:runtime",
+            "status": "ok" if cf_check.ok else "error",
+            "message": cf_check.message,
         })
 
     # 8. Output dir writability — probe with a unique filename so we never

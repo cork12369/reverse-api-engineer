@@ -191,6 +191,8 @@ class TestDefaultConfig:
         """DEFAULT_CONFIG contains all expected keys."""
         expected_keys = {
             "agent_provider",
+            "camofox_dir",
+            "camofox_url",
             "chrome_browser_url",
             "agent_browser_notes",
             "agent_browser_npx_package",

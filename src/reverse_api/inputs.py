@@ -22,11 +22,11 @@ LANGUAGES = tuple(OUTPUT_LANGUAGE_EXTENSIONS)
 CHOICES = {
     "sdk": ("claude", "codex", "copilot", "cursor", "opencode", "hermes", "agy", "antigravity"),
     "output_language": LANGUAGES,
-    "agent_provider": ("auto", "chrome-mcp", "agent-browser"),
+    "agent_provider": ("auto", "chrome-mcp", "agent-browser", "camofox"),
     "manual_browser": ("rae", "mine"),
     **{setting: effort.LEVELS[sdk] for sdk, setting in effort.SETTINGS.items()},
 }
-_ADDRESSES = {"opencode_base_url": "OPENCODE_BASE_URL", "ollama_base_url": "RAE_OLLAMA_BASE_URL"}
+_ADDRESSES = {"opencode_base_url": "OPENCODE_BASE_URL", "ollama_base_url": "RAE_OLLAMA_BASE_URL", "camofox_url": "RAE_CAMOFOX_URL"}
 """With the variable that comes before each."""
 _SECONDS = {"opencode_silence_limit": "RAE_OPENCODE_SILENCE_LIMIT", "copilot_silence_limit": "RAE_COPILOT_SILENCE_LIMIT"}
 _OF_SDK = {

@@ -65,5 +65,10 @@ class ClaudeAutoEngineer(AgentMode, ClaudeEngineer):
                     "\n[dim]agent-browser: ensure `agent-browser` is global (`npm install -g`) or pinned "
                     "via agent_browser_npx_package / RAE_AGENT_BROWSER_PACKAGE, and rerun `reverse-api-engineer`.[/dim]"
                 )
+            elif self.agent_provider == "camofox":
+                self.ui.console.print(
+                    "\n[dim]camofox: ensure `node` is on PATH and either a Camofox server is running at camofox_url "
+                    "or camofox_dir (~/camofox-browser) has camoufox-js + playwright-core installed.[/dim]"
+                )
             else:
                 self.ui.console.print(f"\n[dim]Make sure the Playwright MCP is available: npx {PLAYWRIGHT_MCP_PACKAGE}[/dim]")

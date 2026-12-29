@@ -80,7 +80,7 @@ _CHROME_TOOLS = frozenset(
         "list_network_requests", "get_network_request",
     }
 )  # fmt: skip
-BROWSER_SERVERS = ("chrome-devtools", "chrome_devtools", "playwright", "rae-browser")
+BROWSER_SERVERS = ("chrome-devtools", "chrome_devtools", "playwright", "rae-browser", "camofox")
 
 
 # The calls whose answer shows the page itself; Playwright's navigation and clicks answer with it too.

@@ -38,7 +38,7 @@ JSON output schema (--json):
     "run_id": "<id>" | null,
     "prompt": "...",
     "url": "..." | null,
-    "mode": "auto" | "chrome-mcp" | "agent-browser" | null,
+    "mode": "auto" | "chrome-mcp" | "agent-browser" | "camofox" | null,
     "har_path": "/abs/path/recording.har" | null,
     "script_path": "/abs/path/api_client.py" | null,
     "report": { "outcome": ..., "endpoints": [...], "platform": {"vendor", "tenant", "url"}, "access": {"needs", "note"},
@@ -75,6 +75,11 @@ Exit codes:
     default=None,
 )
 @click.option("--output-dir", "-o", type=Folder(), default=None, help="Custom output directory.")
+@click.option(
+    "--provider",
+    default=None,
+    help="Override agent_provider for this run (chrome-mcp, auto, agent-browser, camofox).",
+)
 @click.option(
     "--no-interactive",
     is_flag=True,
@@ -124,6 +129,7 @@ def agent(
     url: str | None,
     model: str | None,
     output_dir: str | None,
+    provider: str | None,
     no_interactive: bool,
     as_json: bool,
     json_stream: bool,
@@ -178,7 +184,13 @@ def agent(
         # results, so it implies --json (and therefore --no-interactive).
         with _quiet_consoles_for_json() as real_stdout:
             payload = build_dry_run_payload(
-                prompt=prompt, url=url, model=model, output_dir=output_dir, headless=headless, max_cost=max_cost
+                prompt=prompt,
+                url=url,
+                model=model,
+                output_dir=output_dir,
+                headless=headless,
+                max_cost=max_cost,
+                provider=provider,
             )
         real_stdout.write(json.dumps(payload) + "\n")
         real_stdout.flush()
@@ -210,6 +222,8 @@ def agent(
     interactive = not no_interactive
     # A folder the user chose, or the path in the JSON result, is where the client is: no second copy in ./scripts.
     limits = {"max_cost": max_cost, "local_copy": not machine_output and output_dir is None}
+    if provider:
+        limits["agent_provider"] = provider
     from ..runs import context
 
     saved_in = output_dir or context.config_manager.get("output_dir")

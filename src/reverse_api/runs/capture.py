@@ -189,6 +189,7 @@ def run_agent_capture(
     url: str | None = None,
     model: str | None = None,
     output_dir: str | None = None,
+    agent_provider: str | None = None,
     interactive: bool = True,
     headless: bool = False,
     json_event_sink: Callable[[dict[str, Any]], None] | None = None,
@@ -196,13 +197,13 @@ def run_agent_capture(
     local_copy: bool = True,
 ) -> dict[str, Any] | None:
     """Shared logic for agent capture mode."""
-    agent_provider = context.config_manager.get("agent_provider", "chrome-mcp")
+    resolved_provider = agent_provider or context.config_manager.get("agent_provider", "chrome-mcp")
     return run_auto_capture(
         prompt=prompt,
         url=url,
         model=model,
         output_dir=output_dir,
-        agent_provider=agent_provider,
+        agent_provider=resolved_provider,
         interactive=interactive,
         headless=headless,
         json_event_sink=json_event_sink,
@@ -225,6 +226,8 @@ def _session_browser_note(agent_provider: str, headless: bool, browser_url: str 
         return "the agent drives your Chrome through auto-connect · accept Chrome's connection prompt · avoid sensitive sites while it runs"
     if agent_provider == "agent-browser":
         return "the agent drives a browser through the agent-browser CLI"
+    if agent_provider == "camofox":
+        return "the agent drives Camofox (anti-detection Firefox) through MCP and records a HAR"
     return None
 
 
@@ -366,6 +369,14 @@ def run_auto_capture(
             " [dim]First-time Chrome download: `agent-browser install` (add `--with-deps` on Linux).[/dim]"
         )
         console.print()
+    elif agent_provider == "camofox":
+        from ..browser.camofox import check_camofox_runtime
+
+        cf = check_camofox_runtime(context.config_manager.get)
+        console.print()
+        console.print(f" [dim]camofox mcp ({cf.mode}{' · headless' if headless else ''})[/dim]")
+        console.print(f" [dim]{escape(cf.message)}[/dim]")
+        console.print()
 
     if model is None:
         model = default_model_for_configured_sdk(sdk)
@@ -374,7 +385,7 @@ def run_auto_capture(
     with working(run_id):
         timestamp = get_timestamp()
 
-        mode_label = agent_provider if agent_provider in ("chrome-mcp", "agent-browser") else "auto"
+        mode_label = agent_provider if agent_provider in ("chrome-mcp", "agent-browser", "camofox") else "auto"
         if not resume:
             folder = get_har_dir(run_id, output_dir)
             paths = {"har_dir": str(folder)}

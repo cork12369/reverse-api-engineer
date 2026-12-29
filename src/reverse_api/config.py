@@ -63,6 +63,8 @@ _CONFIG_TYPES: dict[str, tuple[type, ...]] = {
     ),
     **dict.fromkeys(("cursor_web_search", "ollama_auto_start", "opencode_auto_start", "real_time_sync"), (bool,)),
     "antigravity_thinking_level": (str, type(None)),
+    "camofox_dir": (str, type(None)),
+    "camofox_url": (str, type(None)),
     "chrome_browser_url": (str, type(None)),
     "claude_effort": (str, type(None)),
     # claude_setting_sources is checked where it is read (build_sdk_settings warns and stays isolated),
@@ -119,7 +121,12 @@ def _has_configured_type(key: str, value: Any) -> bool:
     return isinstance(value, allowed)
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "agent_provider": "chrome-mcp",  # "chrome-mcp" | "auto" (Playwright MCP) | "agent-browser"
+    "agent_provider": "chrome-mcp",  # "chrome-mcp" | "auto" (Playwright MCP) | "agent-browser" | "camofox"
+    # Optional live Camofox HTTP server URL (e.g. "http://127.0.0.1:9377"). RAE_CAMOFOX_URL / CAMOFOX_URL override it.
+    # When unset or unreachable, the camofox provider launches Camoufox Firefox directly via camofox_dir.
+    "camofox_url": None,
+    # Optional path to camofox-browser checkout holding node_modules (camoufox-js + playwright-core). RAE_CAMOFOX_DIR overrides it.
+    "camofox_dir": None,
     # DevTools endpoint of a running Chrome for headed chrome-mcp runs, e.g. "http://127.0.0.1:9222".
     # None auto-connects to the local Chrome. RAE_CHROME_BROWSER_URL overrides it.
     "chrome_browser_url": None,

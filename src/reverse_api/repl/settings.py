@@ -14,6 +14,7 @@ PROVIDERS = (
     ("chrome-mcp", "your own Chrome, through Chrome DevTools MCP"),
     ("auto", "Playwright MCP in a fresh browser, records a HAR"),
     ("agent-browser", "Vercel's agent-browser CLI"),
+    ("camofox", "Camoufox anti-detection Firefox MCP, records a HAR"),
 )
 MANUAL_BROWSERS = (
     ("rae", "a separate Chrome, which stays signed in from one capture to the next"),
@@ -25,6 +26,7 @@ SETTINGS = (
     ("sdk", "sdk", "choice"),
     ("agent_provider", "agent provider", "choice"),
     ("chrome_browser_url", "chrome browser url", "text"),
+    ("camofox_url", "camofox server url", "text"),
     ("manual_browser", "manual mode browser", "choice"),
     ("claude_code_model", "claude model", "choice"),
     ("opencode", "opencode provider / model", "opencode"),
@@ -61,11 +63,13 @@ SUGGESTIONS = {
         ("gemini-4-carbon", "gemini-4-carbon", ""),
     ),
     "chrome_browser_url": (("", "auto-connect", "your own Chrome on this machine"),),
+    "camofox_url": (("", "direct launch", "auto-launch Camoufox, or set http://127.0.0.1:9377"),),
     "output_dir": (("", "default", "~/.reverse-api/runs"),),
 }
 NOTES = {
     "chrome-mcp": "the agent drives your Chrome · turn on auto-connect at chrome://inspect/#remote-debugging (Chrome 146+)",
     "agent-browser": "rae installs agent-browser on the first run · `agent-browser install` downloads its Chrome",
+    "camofox": "anti-detection Firefox MCP · uses live Camofox server at camofox_url if running, else launches Camoufox directly",
 }
 
 
@@ -80,6 +84,8 @@ def shown(cfg: Any, key: str) -> str:
         return value or "default · ~/.reverse-api/runs"
     if key == "chrome_browser_url":
         return value or "auto-connect"
+    if key == "camofox_url":
+        return value or "direct launch"
     if key == "manual_browser":
         return value or "asks the first time"
     if key == "hide_credentials":

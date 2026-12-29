@@ -13,29 +13,36 @@ from pathlib import Path
 from typing import Any
 
 from ..browser.agentbrowser import agent_browser_prompt_fields, ensure_agent_browser_runtime, print_agent_browser_setup_notices
+from ..browser.camofox import camofox_mcp_argv, check_camofox_runtime
 from ..browser.chrome import CHROME_DEVTOOLS_MCP_PACKAGE, chrome_connect_args
 from ..browser.profile import SavedProfile
 from ..checks.report import BrowserLog
 from ..config import playwright_mcp_args
 from ..paths import get_har_dir
+from ..runs import context
 from ..system import node
 from .base import BaseEngineer
 
-PROVIDERS = ("auto", "chrome-mcp", "agent-browser")
+PROVIDERS = ("auto", "chrome-mcp", "agent-browser", "camofox")
 
 
 @dataclass(frozen=True)
 class BrowserServer:
-    """The browser MCP server of a run: the npm package ``package``, started with ``args``."""
+    """The browser MCP server of a run: either an npm ``package`` with ``args``, or a direct ``argv``."""
 
     name: str
     package: str
     args: list[str]
     shield: Callable[[list[str]], list[str]] | None = None
     """Puts rae between the server and the agent, to hide the credentials."""
+    argv: list[str] | None = None
+    """Direct local command argv (bypasses npm/npx resolution when set)."""
 
     def command(self, *, here: bool = True) -> list[str]:
-        """rae's own copy of the package, or npx for a server that starts it on another machine."""
+        """rae's own copy of the package, a direct argv, or npx for a server that starts it on another machine."""
+        if self.argv is not None:
+            command = list(self.argv)
+            return self.shield(command) if (here and self.shield) else command
         if here:
             command = node.node_command(self.package, self.args)
             return self.shield(command) if self.shield else command
@@ -114,6 +121,20 @@ class AgentMode(BaseEngineer):
             if self.privacy:  # a trace would send the pages' addresses to Google
                 chrome_args.append("--no-performance-crux")
             return BrowserServer("chrome-devtools", CHROME_DEVTOOLS_MCP_PACKAGE, chrome_args, self._shield(None, own_temporary=True))
+        if self.agent_provider == "camofox":
+            argv = camofox_mcp_argv(
+                run_id=self.mcp_run_id,
+                save_har_path=self.har_path.parent.parent,
+                headless=self.headless,
+                get=context.config_manager.get,
+            )
+            return BrowserServer(
+                "camofox",
+                "",
+                [],
+                self._shield(self.har_path.parent.parent / self.mcp_run_id),
+                argv=argv,
+            )
         fresh_profile = self.sandboxed or not self._profile.claim()  # the saved one holds the user's sign-ins
         package, *args = playwright_mcp_args(self.mcp_run_id, self.har_path, headless=self.headless, isolated=fresh_profile)
         if self.sandboxed or self.privacy:  # its page copies and logs would go in the client's folder
@@ -125,7 +146,14 @@ class AgentMode(BaseEngineer):
         return partial(self.privacy.shield, recording=recording, own_temporary=own_temporary) if self.privacy else None
 
     def _browser_ready(self) -> bool:
-        """Sets agent-browser up when the run uses it; reports why it cannot run."""
+        """Sets agent-browser up or validates Camofox when the run uses it; reports why it cannot run."""
+        if self.agent_provider == "camofox":
+            check = check_camofox_runtime(context.config_manager.get)
+            if check.ok:
+                return True
+            self.ui.error(check.message)
+            self.message_store.save_error(check.message)
+            return False
         if self.agent_provider != "agent-browser":
             return True
         setup = ensure_agent_browser_runtime()
@@ -159,6 +187,8 @@ class AgentMode(BaseEngineer):
             browser_tool_label, template = "Chrome DevTools MCP", "auto/user_chrome_mcp"
         elif self.agent_provider == "agent-browser":
             browser_tool_label, template = "Vercel agent-browser (shell CLI)", "auto/user_agent_browser"
+        elif self.agent_provider == "camofox":
+            browser_tool_label, template = "Camofox MCP (anti-detection Firefox)", "auto/user_camofox"
         else:
             browser_tool_label, template = "MCP", "auto/user_playwright"
 
